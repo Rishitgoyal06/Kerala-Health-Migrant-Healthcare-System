@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Kerala Health - Migrant Healthcare System</title>
+    
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#2E7D32">
+    <meta name="description" content="Comprehensive healthcare system for Kerala's migrant worker population">
+    <link rel="manifest" href="manifest.json">
+    
+    <!-- Icons -->
+    <link rel="icon" type="image/png" sizes="192x192" href="assets/icons/icon-192x192.png">
+    <link rel="apple-touch-icon" href="assets/icons/icon-192x192.png">
+    
+    <!-- Material Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Icons" rel="stylesheet">
+    <style>
+    /* Material Icons Fallback */
+    .material-icons {
+        font-family: 'Material Icons', 'Material Icons Outlined', sans-serif !important;
+        font-weight: normal;
+        font-style: normal;
+        font-size: 24px;
+        line-height: 1;
+        letter-spacing: normal;
+        text-transform: none;
+        display: inline-block;
+        white-space: nowrap;
+        word-wrap: normal;
+        direction: ltr;
+        -webkit-font-feature-settings: 'liga';
+        -webkit-font-smoothing: antialiased;
+    }
+    </style>
+    
+    <!-- Multilingual Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Malayalam:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Oriya:wght@400;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Styles -->
+    <link rel="stylesheet" href="css/main.css">
+    <link rel="stylesheet" href="css/debug.css">
+</head>
+<body>
+    <!-- Loading Screen -->
+    <div id="loading-screen" class="loading-screen">
+        <div class="loading-logo">
+            <span class="material-icons">local_hospital</span>
+        </div>
+        <div class="loading-text" data-i18n="app_title">Kerala Health</div>
+        <div class="loading-subtext" data-i18n="migrant_healthcare_system">Migrant Healthcare System</div>
+    </div>
+
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="header-content">
+                <button id="menu-btn" class="menu-btn">
+                    <span class="material-icons">menu</span>
+                </button>
+                
+                <h1 class="app-title" data-i18n="app_title">Kerala Health</h1>
+                
+                <div class="header-actions">
+                    <div id="sync-status" class="sync-status online">
+                        <span class="material-icons">cloud_done</span>
+                        <div class="sync-progress" id="syncProgress"></div>
+                    </div>
+                    <button id="lang-btn" class="lang-btn">EN</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Sync Status & Queue Panel -->
+        <div id="queuePanel" class="queue-panel hidden">
+            <div class="queue-header">
+                <h3 data-i18n="syncQueue">Sync Queue</h3>
+                <button class="close-btn" onclick="toggleQueuePanel()">&times;</button>
+            </div>
+            <div class="queue-content">
+                <div class="queue-section">
+                    <h4 data-i18n="pendingUploads">Pending Uploads</h4>
+                    <div id="uploadQueue" class="queue-list"></div>
+                </div>
+                <div class="queue-section">
+                    <h4 data-i18n="pendingDownloads">Pending Downloads</h4>
+                    <div id="downloadQueue" class="queue-list"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Conflict Resolution Modal -->
+        <div id="conflictModal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 data-i18n="dataConflict">Data Conflict</h2>
+                    <button class="close-btn" onclick="closeConflictModal()">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <p data-i18n="conflictMessage">Data conflict detected. Choose which version to keep:</p>
+                    <div class="conflict-options">
+                        <div class="conflict-option">
+                            <h4 data-i18n="localVersion">Local Version</h4>
+                            <div id="localData" class="conflict-data"></div>
+                            <button class="btn-primary" onclick="resolveConflict('local')" data-i18n="keepLocal">Keep Local</button>
+                        </div>
+                        <div class="conflict-option">
+                            <h4 data-i18n="serverVersion">Server Version</h4>
+                            <div id="serverData" class="conflict-data"></div>
+                            <button class="btn-primary" onclick="resolveConflict('server')" data-i18n="keepServer">Keep Server</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Storage Dashboard Modal -->
+        <div id="storageModal" class="modal hidden">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 data-i18n="storageManagement">Storage Management</h2>
+                    <button class="close-btn" onclick="closeStorageModal()">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <div class="storage-stats">
+                        <div class="storage-item">
+                            <span data-i18n="totalUsed">Total Used:</span>
+                            <span id="totalStorage">0 KB</span>
+                        </div>
+                        <div class="storage-item">
+                            <span data-i18n="patientData">Patient Data:</span>
+                            <span id="patientStorage">0 KB</span>
+                        </div>
+                        <div class="storage-item">
+                            <span data-i18n="cachedFiles">Cached Files:</span>
+                            <span id="cacheStorage">0 KB</span>
+                        </div>
+                    </div>
+                    <div class="storage-actions">
+                        <button class="btn-secondary" onclick="clearCache()" data-i18n="clearCache">Clear Cache</button>
+                        <button class="btn-danger" onclick="clearAllData()" data-i18n="clearAllData">Clear All Data</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Side Navigation -->
+        <nav id="side-nav" class="side-nav">
+            <div class="role-switcher">
+                <select id="role-select">
+                    <option value="patient" data-i18n="patient">Patient</option>
+                    <option value="doctor" data-i18n="doctor">Healthcare Provider</option>
+                    <option value="admin" data-i18n="admin">Administrator</option>
+                </select>
+            </div>
+            
+            <a href="#" class="nav-link active" data-view="dashboard">
+                <span class="material-icons">dashboard</span>
+                <span data-i18n="dashboard">Dashboard</span>
+            </a>
+            
+            <a href="#" class="nav-link" data-view="health-records">
+                <span class="material-icons">folder</span>
+                <span data-i18n="health_records">Health Records</span>
+            </a>
+            
+            <a href="#" class="nav-link" data-view="appointments">
+                <span class="material-icons">event</span>
+                <span data-i18n="appointments">Appointments</span>
+            </a>
+            
+            <a href="#" class="nav-link" data-view="medications">
+                <span class="material-icons">medication</span>
+                <span data-i18n="medications">Medications</span>
+            </a>
+            
+            <a href="#" class="nav-link" data-view="profile">
+                <span class="material-icons">person</span>
+                <span data-i18n="profile">Profile</span>
+            </a>
+            
+            <a href="#" class="nav-link" onclick="toggleQueuePanel()">
+                <span class="material-icons">sync</span>
+                <span data-i18n="syncQueue">Sync Queue</span>
+                <span id="queueCount" class="queue-badge hidden">0</span>
+            </a>
+            
+            <a href="#" class="nav-link" onclick="openStorageModal()">
+                <span class="material-icons">storage</span>
+                <span data-i18n="storage">Storage</span>
+            </a>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Dashboard View -->
+            <div id="dashboard-view" class="view active">
+                <!-- Quick Actions -->
+                <div class="action-grid">
+                    <button class="action-btn emergency touch-feedback" onclick="callEmergency()">
+                        <span class="material-icons">emergency</span>
+                        <span data-i18n="emergency">Emergency</span>
+                    </button>
+                    
+                    <button class="action-btn touch-feedback" onclick="showBookAppointmentModal()">
+                        <span class="material-icons">location_on</span>
+                        <span data-i18n="find_hospitals">Find Hospitals</span>
+                    </button>
+                    
+                    <button class="action-btn touch-feedback" data-view="health-records">
+                        <span class="material-icons">folder</span>
+                        <span data-i18n="view_records">Records</span>
+                    </button>
+                    
+                    <button class="action-btn touch-feedback" data-view="medications">
+                        <span class="material-icons">medication</span>
+                        <span data-i18n="track_medications">Medications</span>
+                    </button>
+                </div>
+
+                <!-- Dashboard Cards (Patient Only) -->
+                <div id="patient-dashboard" class="dashboard-grid" style="display: none;">
+                    <!-- Vital Signs Card -->
+                    <div class="card">
+                        <h3 data-i18n="vital_signs">Vital Signs</h3>
+                        <div class="vitals-grid">
+                            <div class="vital-item touch-feedback" onclick="showVitalDetails('bp')">
+                                <div class="vital-icon">
+                                    <span class="material-icons">favorite</span>
+                                </div>
+                                <div class="vital-value" id="bp-display">--/--</div>
+                                <div class="vital-label" data-i18n="blood_pressure">BP</div>
+                                <div class="vital-status" id="bp-status"></div>
+                            </div>
+                            
+                            <div class="vital-item touch-feedback" onclick="showVitalDetails('hr')">
+                                <div class="vital-icon">
+                                    <span class="material-icons">monitor_heart</span>
+                                </div>
+                                <div class="vital-value" id="hr-display">--</div>
+                                <div class="vital-label" data-i18n="heart_rate">HR</div>
+                                <div class="vital-status" id="hr-status"></div>
+                            </div>
+                            
+                            <div class="vital-item touch-feedback" onclick="showVitalDetails('temp')">
+                                <div class="vital-icon">
+                                    <span class="material-icons">thermostat</span>
+                                </div>
+                                <div class="vital-value" id="temp-display">--°</div>
+                                <div class="vital-label" data-i18n="temperature">Temp</div>
+                                <div class="vital-status" id="temp-status"></div>
+                            </div>
+                            
+                            <div class="vital-item touch-feedback" onclick="showVitalDetails('weight')">
+                                <div class="vital-icon">
+                                    <span class="material-icons">monitor_weight</span>
+                                </div>
+                                <div class="vital-value" id="weight-display">--kg</div>
+                                <div class="vital-label" data-i18n="weight">Weight</div>
+                                <div class="vital-status" id="weight-status"></div>
+                            </div>
+                        </div>
+                        <div class="vitals-actions">
+                            <button class="btn-secondary" onclick="showVitalHistoryModal()" data-i18n="view_history">View History</button>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activity Card -->
+                    <div class="card">
+                        <h3 data-i18n="recent_activity">Recent Activity</h3>
+                        <div id="recent-activity">
+                            <p data-i18n="no_recent_activity">No recent activity</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Health Records View -->
+            <div id="health-records-view" class="view">
+                <div class="view-header">
+                    <h2 data-i18n="my_health_records">My Health Records</h2>
+                    <button class="btn-secondary" onclick="window.loadHealthRecordsSimple()" data-i18n="refresh">🔄 Refresh</button>
+                    <button class="btn-primary" onclick="console.log('Test button clicked'); window.loadHealthRecordsSimple(); console.log('Function called');">TEST LOAD</button>
+                </div>
+                <div class="card">
+                    <div id="records-list">
+                        <p data-i18n="no_health_records">Loading health records...</p>
+                    </div>
+                </div>
+            </div>
+
+
+
+            <!-- Medications View -->
+            <div id="medications-view" class="view">
+                <div class="view-header">
+                    <h2 data-i18n="my_prescriptions">My Prescriptions</h2>
+                    <button class="btn-secondary" onclick="loadPrescriptions()" data-i18n="refresh">🔄 Refresh</button>
+                </div>
+                <div class="card">
+                    <div id="medications-list">
+                        <p data-i18n="no_medications_prescribed">Loading prescriptions...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Profile View -->
+            <div id="profile-view" class="view">
+                <div class="view-header">
+                    <h2 data-i18n="profile">Profile</h2>
+                    <button class="btn-primary" onclick="toggleEditProfile()" id="edit-profile-btn" data-i18n="edit_profile">Edit Profile</button>
+                </div>
+                <div class="view-content">
+                    <div class="card">
+                        <h3 data-i18n="personal_information">Personal Information</h3>
+                        <div id="profile-info">
+                            <p><span data-i18n="name">Name</span>: <span id="profile-name">User</span></p>
+                            <p><span data-i18n="phone">Phone</span>: <span id="profile-phone">Not provided</span></p>
+                            <p id="profile-abha-row"><span data-i18n="abha_id">ABHA ID</span>: <span id="profile-abha">Not linked</span></p>
+                            <p id="profile-language-row"><span data-i18n="language">Language</span>: <span id="profile-language">English</span></p>
+                            <p id="profile-hospital-row" style="display: none;"><span data-i18n="hospital">Hospital</span>: <span id="profile-hospital">Not specified</span></p>
+                            <p id="profile-role-row"><span data-i18n="role">Role</span>: <span id="profile-role">Patient</span></p>
+                        </div>
+                        <div id="profile-edit" style="display: none;">
+                            <input type="text" id="edit-name" data-i18n="full_name" placeholder="Full Name">
+                            <input type="tel" id="edit-phone" data-i18n="phone_number" placeholder="Phone Number">
+                            <input type="text" id="edit-abha" data-i18n="abha_id" placeholder="ABHA ID" style="display: block;">
+                            <input type="text" id="edit-hospital" data-i18n="hospital_name" placeholder="Hospital Name" style="display: none;">
+                            <select id="edit-language" style="display: block;">
+                                <option value="en">English</option>
+                                <option value="ml">മലയാളം</option>
+                                <option value="hi">हिन्दी</option>
+                                <option value="bn">বাংলা</option>
+                            </select>
+                            <div class="flex gap-12 mt-16">
+                                <button class="btn-secondary" onclick="cancelEditProfile()" data-i18n="cancel">Cancel</button>
+                                <button class="btn-primary" onclick="saveProfile()" data-i18n="save_changes">Save Changes</button>
+                            </div>
+                        </div>
+                        
+                        <div class="card mt-20">
+                            <button class="btn-danger" onclick="logout()" style="width: 100%; background: #f44336;" data-i18n="logout">Logout</button>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <h3 data-i18n="verification_status">Verification Status</h3>
+                        <div class="verification-status">
+                            <div class="status-item">
+                                <span class="material-icons" style="color: #4CAF50;">verified</span>
+                                <span data-i18n="aadhar_verified">Aadhar Verified</span>
+                            </div>
+                            <div class="status-item">
+                                <span class="material-icons" style="color: #4CAF50;">badge</span>
+                                <span data-i18n="abha_linked">ABHA Linked</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+
+            
+            <!-- Admin Views -->
+            <div id="users-view" class="view">
+                <div class="view-header">
+                    <h2 data-i18n="user_management">User Management</h2>
+                    <button class="btn-primary" onclick="loadAllPatientRecords()">📋 View All Records</button>
+                </div>
+                <div class="dashboard-grid">
+                    <div class="card">
+                        <h3 data-i18n="total_users">Total Users</h3>
+                        <div style="font-size: 48px; color: var(--kerala-green); text-align: center;">1,234</div>
+                    </div>
+                    <div class="card">
+                        <h3 data-i18n="doctors">Doctors</h3>
+                        <div style="font-size: 48px; color: var(--kerala-green); text-align: center;">67</div>
+                    </div>
+                </div>
+                <div class="card mt-20">
+                    <h3>All Patient Records</h3>
+                    <div id="all-records-list" class="admin-records-list">
+                        <p>Click "View All Records" to load patient data</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div id="hospitals-view" class="view">
+                <div class="view-header">
+                    <h2 data-i18n="hospital_management">Hospital Management</h2>
+                </div>
+                <div class="card">
+                    <p data-i18n="hospital_features">Hospital management features</p>
+                </div>
+            </div>
+            
+            <div id="reports-view" class="view">
+                <div class="view-header">
+                    <h2 data-i18n="system_reports">System Reports</h2>
+                </div>
+                <div class="card">
+                    <p data-i18n="analytics_reports">System analytics and reports</p>
+                </div>
+            </div>
+        </main>
+
+        <!-- Bottom Navigation -->
+        <nav class="bottom-nav safe-area-bottom">
+            <a href="#" class="nav-item active touch-feedback" data-view="dashboard">
+                <span class="material-icons">dashboard</span>
+                <span data-i18n="home">Home</span>
+            </a>
+            
+            <a href="#" class="nav-item touch-feedback" data-view="health-records">
+                <span class="material-icons">folder</span>
+                <span data-i18n="health_records">Records</span>
+            </a>
+            
+            <a href="#" class="nav-item touch-feedback" data-view="medications">
+                <span class="material-icons">medication</span>
+                <span data-i18n="medications">Meds</span>
+            </a>
+            
+            <a href="#" class="nav-item touch-feedback" data-view="profile">
+                <span class="material-icons">person</span>
+                <span data-i18n="profile">Profile</span>
+            </a>
+        </nav>
+    </div>
+
+    <!-- Language Selection Modal -->
+    <div id="language-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 data-i18n="select_language">Select Language</h3>
+                <button class="close-btn" onclick="const modal = document.getElementById('language-modal'); modal.classList.remove('active'); modal.style.display = 'none';">
+                    <span class="material-icons">close</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="language-grid">
+                    <div class="lang-option touch-feedback" data-lang="en">
+                        <div class="lang-native">English</div>
+                        <div class="lang-english">English</div>
+                    </div>
+                    
+                    <div class="lang-option touch-feedback" data-lang="ml">
+                        <div class="lang-native">മലയാളം</div>
+                        <div class="lang-english">Malayalam</div>
+                    </div>
+                    
+                    <div class="lang-option touch-feedback" data-lang="hi">
+                        <div class="lang-native">हिन्दी</div>
+                        <div class="lang-english">Hindi</div>
+                    </div>
+                    
+                    <div class="lang-option touch-feedback" data-lang="bn">
+                        <div class="lang-native">বাংলা</div>
+                        <div class="lang-english">Bengali</div>
+                    </div>
+                    
+                    <div class="lang-option touch-feedback" data-lang="as">
+                        <div class="lang-native">অসমীয়া</div>
+                        <div class="lang-english">Assamese</div>
+                    </div>
+                    
+                    <div class="lang-option touch-feedback" data-lang="or">
+                        <div class="lang-native">ଓଡ଼ିଆ</div>
+                        <div class="lang-english">Odia</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Authentication Modal -->
+    <div id="auth-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="auth-title" data-i18n="login">Login / Register</h3>
+                <button class="close-btn">
+                    <span class="material-icons">close</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <!-- Login Form -->
+                <div id="login-form" class="auth-form">
+                    <h4 data-i18n="login">Login</h4>
+                    <select id="login-role" required>
+                        <option value="">Select Role</option>
+                        <option value="patient">Patient</option>
+                        <option value="doctor">Doctor</option>
+                        <option value="supervisor">Supervisor</option>
+                    </select>
+                    <input type="tel" id="login-phone" data-i18n="phone_number" placeholder="Phone Number" required>
+                    <input type="password" id="login-password" data-i18n="password" placeholder="Password" required>
+                    <button class="btn-primary" onclick="handleLogin()" data-i18n="login">Login</button>
+                    <p class="text-center mt-16">
+                        <span data-i18n="no_account">Don't have an account?</span>
+                        <a href="#" onclick="showRegisterForm()" data-i18n="register">Register</a>
+                    </p>
+                </div>
+
+                <!-- Registration Form -->
+                <div id="register-form" class="auth-form hidden">
+                    <h4 data-i18n="register">Register</h4>
+                    
+                    <!-- Step 1: Basic Info -->
+                    <div id="step-1" class="registration-step">
+                        <select id="reg-role" required onchange="toggleRoleFields()">
+                            <option value="">Select Role</option>
+                            <option value="patient">Patient</option>
+                            <option value="doctor">Doctor</option>
+                            <option value="supervisor">Supervisor</option>
+                        </select>
+                        <input type="text" id="reg-name" data-i18n="full_name" placeholder="Full Name" required>
+                        <input type="tel" id="reg-phone" data-i18n="phone_number" placeholder="Phone Number" required>
+                        <input type="password" id="reg-password" data-i18n="password" placeholder="Password" required>
+                        <input type="email" id="reg-email" data-i18n="email_optional" placeholder="Email (Optional)" style="display: block;">
+                        <input type="text" id="reg-hospital" data-i18n="hospital_name" placeholder="Hospital Name" style="display: none;">
+                        <select id="reg-language" required style="display: block;">
+                            <option value="" data-i18n="select_language">Select Language</option>
+                            <option value="en">English</option>
+                            <option value="ml">മലയാളം</option>
+                            <option value="hi">हिन्दी</option>
+                            <option value="bn">বাংলা</option>
+                            <option value="as">অসমীয়া</option>
+                            <option value="or">ଓଡ଼ିଆ</option>
+                        </select>
+                        <button class="btn-primary" onclick="nextStep(2)" data-i18n="next">Next</button>
+                    </div>
+
+                    <!-- Step 2: Aadhar Verification -->
+                    <div id="step-2" class="registration-step hidden">
+                        <h5 data-i18n="aadhar_verification">Aadhar Card Verification</h5>
+                        <p class="text-center mb-20" data-i18n="scan_aadhar">Enter your Aadhar card number to verify your identity</p>
+                        
+                        <div class="scanner-section">
+                            <div id="scanner-container" class="scanner-container hidden">
+                                <video id="aadhar-camera" autoplay playsinline></video>
+                                <div class="scanner-overlay">
+                                    <div class="scanner-frame">
+                                        <div class="corner top-left"></div>
+                                        <div class="corner top-right"></div>
+                                        <div class="corner bottom-left"></div>
+                                        <div class="corner bottom-right"></div>
+                                    </div>
+                                    <p class="scanner-text" data-i18n="position_aadhar">Position Aadhar card within the frame</p>
+                                </div>
+                                <canvas id="aadhar-canvas" class="hidden"></canvas>
+                            </div>
+                            
+                            <div id="scan-result" class="scan-result hidden">
+                                <div class="result-card">
+                                    <div class="result-icon">✅</div>
+                                    <h6 data-i18n="aadhar_detected">Aadhar Card Detected</h6>
+                                    <div id="extracted-info">
+                                        <p><strong data-i18n="name">Name:</strong> <span id="detected-name">-</span></p>
+                                        <p><strong data-i18n="aadhar_no">Aadhar No:</strong> <span id="detected-aadhar">-</span></p>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="form-group">
+                                <label>Aadhaar Number (12 digits)</label>
+                                <input type="text" id="manual-aadhar-input" placeholder="1234 5678 9012" maxlength="14" style="width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 8px;">
+                            </div>
+                            <div class="form-group">
+                                <label>Name (as on Aadhaar)</label>
+                                <input type="text" id="manual-name-input" placeholder="Full Name" style="width: 100%; padding: 12px; border: 2px solid #ddd; border-radius: 8px;">
+                            </div>
+                            <button class="btn-primary" onclick="processManualAadhar()">✓ Confirm Details</button>
+                        </div>
+                        
+                        <div class="flex gap-12 mt-20">
+                            <button class="btn-secondary" onclick="prevStep(1)" data-i18n="back">Back</button>
+                            <button class="btn-primary" onclick="nextStep(3)" disabled id="aadhar-next" data-i18n="next">Next</button>
+                        </div>
+                        
+                        <div class="text-center mt-16">
+                            <button class="btn-secondary" onclick="skipAadharVerification()" data-i18n="skip_verification">
+                                Skip Verification
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Step 3: ABHA ID Integration -->
+                    <div id="step-3" class="registration-step hidden">
+                        <h5 id="step3-title" data-i18n="abha_integration">ABHA ID Integration</h5>
+                        <p id="step3-desc" class="text-center mb-16" data-i18n="link_abha">Link your Ayushman Bharat Health Account</p>
+                        <input type="text" id="abha-id" data-i18n="abha_id" placeholder="ABHA ID (Optional)">
+                        <button id="generate-abha-btn" class="btn-secondary mb-16" onclick="generateABHA()" data-i18n="generate_abha">Generate New ABHA ID</button>
+                        <div class="flex gap-12">
+                            <button class="btn-secondary" onclick="prevStep(2)" data-i18n="back">Back</button>
+                            <button class="btn-primary" onclick="completeRegistration()" data-i18n="complete_registration">Complete Registration</button>
+                        </div>
+                    </div>
+
+                    <p class="text-center mt-16">
+                        <span data-i18n="have_account">Already have an account?</span>
+                        <a href="#" onclick="showLoginForm()" data-i18n="login">Login</a>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- QR Card Modal -->
+    <div id="qr-card-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 data-i18n="your_health_card">Your Health Card</h3>
+                <button class="close-btn">
+                    <span class="material-icons">close</span>
+                </button>
+            </div>
+            <div class="modal-body text-center">
+                <div id="health-card" class="health-card">
+                    <div class="card-header">
+                        <h4 data-i18n="app_title">Kerala Health</h4>
+                        <p data-i18n="digital_health_card">Digital Health Card</p>
+                    </div>
+                    <div class="card-body">
+                        <div id="qr-code" class="qr-code">📱</div>
+                        <div class="patient-info">
+                            <p><strong id="card-name" data-i18n="patient_name">Patient Name</strong></p>
+                            <p>ID: <span id="card-id">KH123456</span></p>
+                            <p><span data-i18n="abha_id">ABHA</span>: <span id="card-abha">12-3456-7890-1234</span></p>
+                        </div>
+                    </div>
+                </div>
+                <button class="btn-primary mt-20" onclick="downloadCard()" data-i18n="download_card">Download Card</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PWA Install Prompt -->
+    <div id="install-prompt" class="install-prompt" style="display: none;">
+        <div class="install-content">
+            <div class="install-icon">
+                <span class="material-icons">get_app</span>
+            </div>
+            <div class="install-text">
+                <h4 data-i18n="install_app">Install Kerala Health</h4>
+                <p data-i18n="quick_access">Get quick access to your healthcare</p>
+            </div>
+        </div>
+        <div class="install-actions">
+            <button class="btn-secondary" onclick="this.parentElement.parentElement.style.display='none'" data-i18n="later">
+                Later
+            </button>
+            <button id="install-btn" class="btn-primary" data-i18n="install">
+                Install
+            </button>
+        </div>
+    </div>
+
+    <!-- Vital Signs Input Modal -->
+    <div id="vital-signs-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 data-i18n="record_vital_signs">Record Vital Signs</h3>
+                <button class="close-btn" onclick="closeVitalSignsModal()">
+                    <span class="material-icons">close</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="vital-signs-form">
+                    <!-- Patient Aadhaar Field (for doctors only) -->
+                    <div id="patient-aadhaar-field" class="vital-input-group full-width" style="display: none;">
+                        <label>Patient Aadhaar Number</label>
+                        <input type="text" id="patient-aadhaar" placeholder="1234 5678 9012" maxlength="14" style="width:100%;padding:12px;border:2px solid #ddd;border-radius:8px;">
+                    </div>
+                    
+                    <div class="vitals-input-grid">
+                        <div class="vital-input-group">
+                            <label data-i18n="blood_pressure">Blood Pressure</label>
+                            <div class="bp-inputs">
+                                <input type="number" id="bp-systolic" placeholder="120" min="60" max="200">
+                                <span>/</span>
+                                <input type="number" id="bp-diastolic" placeholder="80" min="40" max="120">
+                                <span class="unit">mmHg</span>
+                            </div>
+                        </div>
+                        
+                        <div class="vital-input-group">
+                            <label data-i18n="heart_rate">Heart Rate</label>
+                            <div class="input-with-unit">
+                                <input type="number" id="heart-rate" placeholder="72" min="40" max="200">
+                                <span class="unit">bpm</span>
+                            </div>
+                        </div>
+                        
+                        <div class="vital-input-group">
+                            <label data-i18n="temperature">Temperature</label>
+                            <div class="input-with-unit">
+                                <input type="number" id="temperature" placeholder="98.6" step="0.1" min="95" max="110">
+                                <span class="unit">°F</span>
+                            </div>
+                        </div>
+                        
+                        <div class="vital-input-group">
+                            <label data-i18n="weight">Weight</label>
+                            <div class="input-with-unit">
+                                <input type="number" id="weight" placeholder="70" step="0.1" min="20" max="200">
+                                <span class="unit">kg</span>
+                            </div>
+                        </div>
+                        
+                        <div class="vital-input-group">
+                            <label data-i18n="height">Height</label>
+                            <div class="input-with-unit">
+                                <input type="number" id="height" placeholder="170" min="100" max="250">
+                                <span class="unit">cm</span>
+                            </div>
+                        </div>
+                        
+                        <div class="vital-input-group">
+                            <label data-i18n="oxygen_saturation">Oxygen Saturation</label>
+                            <div class="input-with-unit">
+                                <input type="number" id="oxygen-saturation" placeholder="98" min="70" max="100">
+                                <span class="unit">%</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+
+                    
+                    <div class="modal-actions">
+                        <button type="button" class="btn-secondary" onclick="closeVitalSignsModal()" data-i18n="cancel">Cancel</button>
+                        <button type="submit" class="btn-primary" data-i18n="save_vitals">Save Vital Signs</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Vital Signs History Modal -->
+    <div id="vital-history-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 data-i18n="vital_signs_history">Vital Signs History</h3>
+                <button class="close-btn" onclick="closeVitalHistoryModal()">
+                    <span class="material-icons">close</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div id="vital-signs-list" class="vital-history-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Book Appointment Modal -->
+    <div id="book-appointment-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+<h3 data-i18n="find_hospitals">Find Government Hospitals</h3>
+                <button class="close-btn" onclick="closeBookAppointmentModal()">
+                    <span class="material-icons">close</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="hospital-finder">
+                    <div class="search-section">
+                        <input type="text" id="city-input" placeholder="🔍 Search by city (e.g., Mumbai, Delhi)" class="city-search-input">
+                        <button class="btn-primary search-btn" onclick="findHospitalsByCity()">Search</button>
+                        <button id="find-hospitals-btn" class="btn-secondary" onclick="findNearbyHospitals()">📍 Find Hospitals</button>
+                    </div>
+                    
+                    <div id="hospitals-list" class="hospitals-grid"></div>
+                    
+                    <div class="modal-actions">
+                        <button class="btn-secondary" onclick="openHospitalsMap()">🗺️ View All on Map</button>
+                        <button class="btn-secondary" onclick="closeBookAppointmentModal()">Close</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Prescription Modal -->
+    <div id="prescription-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 data-i18n="write_prescription">Write Prescription</h3>
+                <button class="close-btn" onclick="closePrescriptionModal()">
+                    <span class="material-icons">close</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="prescription-form" onsubmit="event.preventDefault(); savePrescription();">
+                    <div class="prescription-input-group">
+                        <label data-i18n="patient_aadhaar">Patient Aadhaar Number</label>
+                        <input type="text" id="prescription-patient-aadhaar" placeholder="1234 5678 9012" maxlength="14" required style="display:block!important;width:100%!important;padding:10px!important;border:2px solid #ddd!important;background:white!important;">
+                    </div>
+                    
+                    <div class="prescription-input-group">
+                        <label>Patient Name</label>
+                        <input type="text" id="prescription-patient-name" placeholder="Patient's full name" required style="display:block!important;width:100%!important;padding:10px!important;border:2px solid black!important;background:white!important;">
+                    </div>
+                    
+                    <div class="prescription-input-group">
+                        <label>Diagnosis</label>
+                        <input type="text" id="prescription-diagnosis" placeholder="Primary diagnosis" required style="display:block!important;width:100%!important;padding:10px!important;border:2px solid black!important;background:white!important;">
+                    </div>
+                    
+                    <div class="prescription-input-group">
+                        <label>Medications</label>
+                        <textarea id="prescription-medications" placeholder="Medicine name, dosage, frequency, duration" rows="4" required style="display:block!important;width:100%!important;padding:10px!important;border:2px solid black!important;background:white!important;"></textarea>
+                    </div>
+                    
+                    <div class="prescription-input-group">
+                        <label>Instructions</label>
+                        <textarea id="prescription-instructions" placeholder="Special instructions for patient" rows="3" style="display:block!important;width:100%!important;padding:10px!important;border:2px solid black!important;background:white!important;"></textarea>
+                    </div>
+                    
+                    <div class="prescription-input-group">
+                        <label>Follow-up Date</label>
+                        <input type="date" id="prescription-followup" min="" required style="display:block!important;width:100%!important;padding:10px!important;border:2px solid black!important;background:white!important;">
+                    </div>
+                    
+                    <div class="modal-actions">
+                        <button type="button" class="btn-secondary" onclick="closePrescriptionModal()" data-i18n="cancel">Cancel</button>
+                        <button type="submit" class="btn-primary" data-i18n="save_prescription">Save Prescription</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- TEST MODAL -->
+    <div id="test-modal" class="modal">
+        <div class="modal-content" style="background:red!important;">
+            <h3>TEST MODAL</h3>
+            <input type="text" placeholder="TEST INPUT" style="display:block!important;width:100%!important;padding:20px!important;border:5px solid blue!important;background:yellow!important;font-size:20px!important;">
+            <button onclick="document.getElementById('test-modal').classList.remove('active')" style="display:block!important;padding:10px!important;background:green!important;">CLOSE</button>
+        </div>
+    </div>
+
+    <!-- View Records Modal (for doctors) -->
+    <div id="view-records-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 data-i18n="view_patient_records">View Patient Records</h3>
+                <button class="close-btn" onclick="closeViewRecordsModal()">
+                    <span class="material-icons">close</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="records-search-section">
+                    <div class="aadhaar-input-group">
+                        <label>Patient Aadhaar Number</label>
+                        <input type="text" id="records-patient-aadhaar" placeholder="1234 5678 9012" maxlength="14" style="width:100%;padding:12px;border:2px solid #ddd;border-radius:8px;">
+                        <button class="btn-primary" onclick="loadPatientRecords()">📄 Load Patient Records</button>
+                    </div>
+                </div>
+                
+                <div id="patient-records-display" class="patient-records-display"></div>
+                
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Auth Check Overlay -->
+    <div id="auth-check" class="auth-overlay">
+        <div class="auth-content">
+            <div class="logo-section">
+                <div class="app-logo">🏥</div>
+                <h2>Kerala Health</h2>
+                <p>Multilingual Healthcare for Migrant Workers</p>
+            </div>
+            <button id="main-login-btn" class="btn-primary" onclick="openLoginModal()" style="z-index: 1000; position: relative; cursor: pointer;" data-i18n="login">Login / Register</button>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script>
+    // Material Icons Fallback
+    document.addEventListener('DOMContentLoaded', function() {
+        const iconMap = {
+            'dashboard': '⊞',
+            'folder': '📁',
+            'medication': '💊',
+            'person': '👤',
+            'emergency': '🚨',
+            'location_on': '📍',
+            'menu': '☰',
+            'close': '✕',
+            'local_hospital': '🏥'
+        };
+        
+        setTimeout(() => {
+            document.querySelectorAll('.material-icons').forEach(icon => {
+                const iconName = icon.textContent.trim();
+                if (iconMap[iconName] && icon.offsetWidth < 20) {
+                    icon.textContent = iconMap[iconName];
+                    icon.style.fontFamily = 'system-ui, sans-serif';
+                }
+            });
+        }, 1000);
+    });
+    </script>
+    <script src="js/translation-system.js"></script>
+    <script src="js/auto-translate.js"></script>
+    <script src="js/translation-verifier.js"></script>
+    <script src="js/kerala-health.js"></script>
+    <script src="js/doctor-patient-sync.js"></script>
+    <script src="js/demo-data.js"></script>
+</body>
+</html>
